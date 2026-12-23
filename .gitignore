@@ -1,21 +1,6 @@
-# Ortam değişkenleri ve gizli anahtarlar
 .env
-
-# Python geçici dosyaları
-__pycache__/
-*.py[cod]
-*$py.class
-.pytest_cache/
-
-# Veritabanı ve yüklenen fişler (Kullanıcı verisi)
 data/
-uploads/
-mvp.db
-
-# Sanal ortam (eğer oluşturulursa)
-venv/
-env/
+__pycache__/
 .venv/
-
-# Scratch / Geçici deneme dosyaları
-scratch/
+.pytest_cache/
+.ruff_cache/

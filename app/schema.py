@@ -1,72 +1,62 @@
-from pydantic import BaseModel, validator
-from typing import List, Optional
+"""The answer expected from the model. Numbers travel as text, such as "1234.56"."""
 
-def parse_strict_numeric(v: str) -> Optional[float]:
-    """
-    Sayısal alanlar mevcut entegrasyon sözleşmesi gereği string olarak taşınır.
-    Hakem motoru bu değerleri katı bir ayrıştırıcıdan geçirir: ondalık ayırıcı nokta, binlik ayırıcı yok.
-    Ayrıştırılamayan değer geçersiz çıktı sayılır. "Bilinmiyor" veya "Okunamıyor" ise None döner.
-    """
-    if v in ["Bilinmiyor", "Okunamıyor", ""]:
-        return None
+from decimal import Decimal, InvalidOperation
+from typing import Annotated
+
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+
+UNKNOWN = {"Bilinmiyor", "Okunamıyor", ""}
+
+
+def _number_or_unknown(text: str) -> str:
+    if text in UNKNOWN:
+        return "Bilinmiyor"
     try:
-        if ',' in v:
-            raise ValueError(f"Ondalık ayırıcı nokta olmalı, binlik ayırıcı kullanılmamalı: {v}")
-        return float(v)
-    except ValueError:
-        raise ValueError(f"Geçersiz sayı formatı: {v}")
+        if Decimal(text).is_finite():
+            return text
+    except InvalidOperation:
+        pass
+    raise ValueError(f"not a plain number: {text!r}")
 
-class Item(BaseModel):
+
+Number = Annotated[str, AfterValidator(_number_or_unknown)]
+Score = Annotated[int, Field(ge=0, le=100)]
+
+
+class Answer(BaseModel):
+    model_config = ConfigDict(coerce_numbers_to_str=True)
+
+
+class Item(Answer):
     ItemIndex: int
     ProductName: str
-    VATCost: str
-    VATPercentage: str
-    AmountWithVAT_TL: str
+    VATCost: Number
+    VATPercentage: Number
+    AmountWithVAT_TL: Number
 
-    @property
-    def parsed_vat_cost(self) -> Optional[float]:
-        return parse_strict_numeric(self.VATCost)
 
-    @property
-    def parsed_vat_percentage(self) -> Optional[float]:
-        return parse_strict_numeric(self.VATPercentage)
+class FieldConfidence(Answer):
+    TotalAmountWithVAT: Score
+    TaxBase: Score
+    AverageVATPercentage: Score
+    ReceiptDate: Score
+    Currency: Score
 
-    @property
-    def parsed_amount_with_vat_tl(self) -> Optional[float]:
-        return parse_strict_numeric(self.AmountWithVAT_TL)
 
-class FieldConfidence(BaseModel):
-    TotalAmountWithVAT: int
-    TaxBase: int
-    AverageVATPercentage: int
-    ReceiptDate: int
-    Currency: int
-
-class ReceiptSchema(BaseModel):
+class Receipt(Answer):
     expenseIsValid: bool
+    ExpenseDocumentType: str
     CompanyName: str
     ReceiptDate: str
     Currency: str
-    TaxBase: str
-    TotalAmountWithVAT: str
-    AverageVATPercentage: str
+    TaxBase: Number
+    TotalAmountWithVAT: Number
+    AverageVATPercentage: Number
     ExpenseType: str
     ClosestExpenseTypeName: str
-    ClosestExpenseTypeId: int
-    definedExpenseTypes: List[str]
-    Items: List[Item]
-    OCRAccuracy: str
+    Items: list[Item]
+    OCRAccuracy: Number
     FieldConfidence: FieldConfidence
-    ExpenseDocumentType: str
 
-    @property
-    def parsed_tax_base(self) -> Optional[float]:
-        return parse_strict_numeric(self.TaxBase)
-
-    @property
-    def parsed_total_amount(self) -> Optional[float]:
-        return parse_strict_numeric(self.TotalAmountWithVAT)
-
-    @property
-    def parsed_ocr_accuracy(self) -> Optional[float]:
-        return parse_strict_numeric(self.OCRAccuracy)
+    def fields_to_check(self, minimum: int) -> list[str]:
+        return [name for name, score in self.FieldConfidence if score < minimum]

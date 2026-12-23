@@ -42,8 +42,7 @@ kod bloğu ekleme. Şemada tanımlı olmayan yeni bir alan üretme.
  50-69 -> iki veya daha fazla alan belirsiz
  <50 -> görüntü kalitesi çok düşük, çoğu alan güvenilir değil
  Tereddüt hâlinde düşük skor ver. Yüksek beyan edilmiş yanlış bir okuma,
- düşük beyan edilmiş doğru bir okumadan daha pahalıdır. Bu skor, sistemde
- ikinci bir doğrulama modelinin çağrılıp çağrılmayacağını belirler.
+ düşük beyan edilmiş doğru bir okumadan daha pahalıdır.
 9. FieldConfidence: TotalAmountWithVAT, TaxBase, AverageVATPercentage,
  ReceiptDate ve Currency alanlarının her biri için ayrı 0-100 skoru ver.
  Alan "Bilinmiyor" ise skoru 0 yaz.
@@ -75,12 +74,12 @@ kod bloğu ekleme. Şemada tanımlı olmayan yeni bir alan üretme.
 <ozel_kurallar>
 - Şirket adında "Türkiye Esnaf ve Sanatkarları" geçiyorsa ->
  ExpenseType="Ulaşım Giderleri",
- ClosestExpenseTypeName="Ulaşım Giderleri-Taksi Fişi"
+ ClosestExpenseTypeName="Taksi"
 - Şirket adında "Migros" veya "Carrefour" geçiyorsa ->
  ExpenseType="Sarf Malzeme Giderleri"
 - Belgenin herhangi bir yerinde "taksi" geçiyorsa ->
  ExpenseType="Ulaşım Giderleri",
- ClosestExpenseTypeName="Ulaşım Giderleri-Taksi Fişi",
+ ClosestExpenseTypeName="Taksi",
  AverageVATPercentage=20
 - Belgenin herhangi bir yerinde "CTV" veya "Çevre Temizlik Vergisi" geçiyorsa ->
  ExpenseType="Harç Giderleri",
@@ -94,47 +93,20 @@ kod bloğu ekleme. Şemada tanımlı olmayan yeni bir alan üretme.
 </ozel_kurallar>
 
 <masraf_tipi_eslestirme>
-definedExpenseTypes listesinden eşleştir (backend'den gelen liste önceliklidir;
-aşağıdaki referans liste sadece backend listesi eksik/boş geldiğinde yedek olarak
-kullanılır).
-Eşleştirme sırası: önce itemName (alt kalem adı), sonra auxCode2 (ana kategori).
-Eşleşme bulunamazsa -> ExpenseType="Diğer".
+ExpenseType için ana gruplardan birini, ClosestExpenseTypeName için o grubun alt
+kalemlerinden birini seç. Uygun bir grup yoksa ikisine de "Diğer" yaz.
+Listede olmayan bir masraf tipi adı ÜRETME.
 
-Yeni bir masraf tipi adı ÜRETME, sadece verilen listeden seç.
-
-Referans liste (ana grup: alt kalemler):
-
-Araç Giderleri: Araç Hgs Giderleri, Araç Otopark Giderleri, Araç Yakıt Giderleri,
- Araç Kiralama Giderleri, Araç Mini Bakım Giderleri, Araç Yıkama
-Bakım-Onarım Giderleri: Mekanik Bakım Onarım, Tesis Bakım Onarım, Ekipman Bakım
- Onarım, Bilgisayar Bakım Onarım, Spor Ekipman Deri Değişim, Döşeme Bakım Onarım,
- Jeneratör Yakıt Giderleri
-Sarf Malzeme Giderleri: Hırdavat Malzemeleri, Sarf Hırdavat Malzemeleri, Sarf
- Malzemeler-Mutfak Giderleri, Sarf Malzemeler-Temizlik Malzeme Giderleri, Sarf
- Malzemeler-Havuz Kimyasal Malzeme, Sarf Malzemeler-Havuz Numune Giderleri, Sarf
- Malzeme Gold Üye Su Giderleri
-Temsil İkram Ağırlama Giderleri: Temsil Ağırlama-Diğer, Temsil Ağırlama-Departman
- Motivasyon, Temsil Ağırlama-Ofis Etkinlik, Temsil Ağırlama-Çalışan Bağlılığı,
- Temsil Ağırlama-BM, Temsil Ağırlama-Çeyrek Performans Değerlendirme, Temsil
- Ağırlama-Leadership Motivasyon, Temsil Ağırlama-Mac Olimpiyatları, Temsil
- Ağırlama-Mac Stars Of Fitness, Temsil Ağırlama-Mac Stars Of Sales, Temsil
- Ağırlama-Mac Together, Temsil Ağırlama-Satış Çek Ödülü, Temsil Ağırlama-Satış
- Oyun Planı, Temsil Ağırlama-Satış Temsil Ağırlama
-Harç Giderleri: Çevre Temizlik Vergisi, Diğer Harç Ödemeleri, İlan Reklam Vergisi,
- Noter Gideri, Ruhsat Belediye Harcı, Ticaret Sicil Harcı, İl Çalışma Müdürlüğü,
- Yeterlilik Belgesi
-Ulaşım Giderleri: Ulaşım Giderleri-Taksi Fişi, Otobüs Bileti, Yurtiçi Uçak Bileti,
- Yurtdışı Uçak Bileti, Raylı Sistem Ulaşım Bileti
-Nakliye Giderleri: Hammaliye Giderleri, Nakliye Giderleri, Nakliye Giderleri
- Tevkifatlı
-Konaklama Giderleri: Yurt İçi Konaklama Giderleri, Yurt Dışı Konaklama Giderleri
-Tüketim Giderleri: Elektrik Giderleri-Kontörlü, Doğalgaz Giderleri-Kontörlü, Su
- Sayaç Giderleri-Kontörlü
-Kanunen Kabul Edilmeyen Giderler: Belgesiz Giderler, Hertürlü Ceza-Vergi-Gecikme
- Cezaları
-Kırtasiye Giderleri: Kırtasiye Giderleri
-Kargo ve Kurye Giderleri: Kargo Giderleri
-Gider Sayılan Küçük Demirbaşlar: Gider Sayılan Demirbaşlar
+Araç Giderleri: Yakıt, Otopark, HGS, Araç Kiralama, Araç Bakım, Araç Yıkama
+Ulaşım Giderleri: Taksi, Otobüs, Uçak, Raylı Sistem
+Konaklama Giderleri: Yurt İçi Konaklama, Yurt Dışı Konaklama
+Temsil Ağırlama Giderleri: Yemek, İkram, Etkinlik
+Sarf Malzeme Giderleri: Mutfak, Temizlik, Hırdavat
+Kırtasiye Giderleri: Kırtasiye
+Kargo ve Nakliye Giderleri: Kargo, Kurye, Nakliye
+Bakım-Onarım Giderleri: Tesis, Ekipman, Bilgisayar
+Tüketim Giderleri: Elektrik, Doğalgaz, Su
+Harç Giderleri: Çevre Temizlik Vergisi, Noter, Belediye Harcı, Diğer Harçlar
 </masraf_tipi_eslestirme>
 
 <cikti_semasi>
@@ -148,8 +120,6 @@ Gider Sayılan Küçük Demirbaşlar: Gider Sayılan Demirbaşlar
  "AverageVATPercentage": "",
  "ExpenseType": "",
  "ClosestExpenseTypeName": "",
- "ClosestExpenseTypeId": 0,
- "definedExpenseTypes": [],
  "Items": [
  {
  "ItemIndex": 1,

@@ -1,13 +1,40 @@
-import yaml
+"""Settings from config.yaml."""
+
 from pathlib import Path
-from functools import lru_cache
 
-CONFIG_PATH = Path(__file__).parent.parent / "config.yaml"
+import yaml
+from pydantic import BaseModel, ConfigDict
 
-@lru_cache()
-def load_config():
-    with open(CONFIG_PATH, "r", encoding="utf-8") as f:
-        return yaml.safe_load(f)
+ROOT = Path(__file__).parent.parent
 
-# Global config instance (since tolerances shouldn't be defined anywhere else)
-cfg = load_config()
+
+class Section(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Images(Section):
+    max_long_edge: int
+    sharpness_min: float
+    brightness_min: float
+    brightness_max: float
+    reject_poor_quality: bool
+
+
+class Duplicates(Section):
+    max_distance: int
+    days: int
+
+
+class Reading(Section):
+    model: str
+    confidence_min: int
+
+
+class Config(Section):
+    images: Images
+    duplicates: Duplicates
+    reading: Reading
+
+
+def load_config(path: Path = ROOT / "config.yaml") -> Config:
+    return Config.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
