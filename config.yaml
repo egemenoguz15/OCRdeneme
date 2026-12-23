@@ -1,36 +1,15 @@
-preprocessing:
-  mode: shadow                 # ölç ve logla, engelleme (B.4.1) - PRD B.20 — pilotta kalibre edilecek
-  laplacian_variance_min: 100  # PRD B.20 — pilotta kalibre edilecek
-  brightness_min: 40           # PRD B.20 — pilotta kalibre edilecek
-  brightness_max: 215          # PRD B.20 — pilotta kalibre edilecek
-  max_long_edge_px: 1568       # PRD B.20 — pilotta kalibre edilecek
-  phash_hamming_max: 5         # B.4.4 - PRD B.20 — pilotta kalibre edilecek
-  phash_pool_days: 90          # PRD B.20 — pilotta kalibre edilecek
-  multi_receipt_split: false   # B.4.3 — sadece tespit + red - PRD B.20 — pilotta kalibre edilecek
+# Starting values, not yet tuned on real receipts.
+images:
+  max_long_edge: 1568       # pixels
+  sharpness_min: 100        # variance of the Laplacian; lower means blurry
+  brightness_min: 40        # 0 is black, 255 is white
+  brightness_max: 215
+  reject_poor_quality: false # false: only warn
 
-triggers:                      # B.5
-  ocr_accuracy_high: 90        # PRD B.20 — pilotta kalibre edilecek
-  ocr_accuracy_low: 70         # PRD B.20 — pilotta kalibre edilecek
-  field_confidence_min: 70     # PRD B.20 — pilotta kalibre edilecek
-  unknown_currency_amount_try: 1000 # PRD B.20 — pilotta kalibre edilecek
+duplicates:
+  max_distance: 5           # differing bits between two 64-bit image fingerprints
+  days: 90
 
-tolerance:                     # B.12 — TEK KAYNAK
-  amount_abs_try: 0.50         # PRD B.20 — pilotta kalibre edilecek
-  amount_pct: 0.002            # PRD B.20 — pilotta kalibre edilecek
-  cap_try: 25.00               # PRD B.20 — pilotta kalibre edilecek
-  vat_rate_abs_points: 0.05    # PRD B.20 — pilotta kalibre edilecek
-  vat_rate_pct: 0.01           # PRD B.20 — pilotta kalibre edilecek
-  foreign_currency_pct_only: true # PRD B.20 — pilotta kalibre edilecek
-
-duplicate:
-  logical_lookback_months: 12  # B.8.2 - PRD B.20 — pilotta kalibre edilecek
-
-anomaly:                       # B.9
-  spend_limit_try: 5000        # PRD B.20 — pilotta kalibre edilecek
-  same_type_daily_max: 10      # PRD B.20 — pilotta kalibre edilecek
-  future_date_flag: true       # PRD B.20 — pilotta kalibre edilecek
-  older_than_months: 12        # PRD B.20 — pilotta kalibre edilecek
-
-fallback:
-  expense_type_unmatched: "Diğer" # PRD B.20 — pilotta kalibre edilecek
-  logo_account_code: "MOCK-999"   # B.7 - PRD B.20 — pilotta kalibre edilecek
+reading:
+  model: gemini-flash-lite-latest
+  confidence_min: 70        # fields below this are marked for checking

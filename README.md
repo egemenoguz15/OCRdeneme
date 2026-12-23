@@ -1,59 +1,60 @@
-# Mars Expense OCR MVP
+# Fiş Okuyucu (receipt reader)
 
-Bu proje, "Mars Expense" modülü için tasarlanan fiş/fatura OCR sisteminin **üretim seviyesi mimari kararlarını** kanıtlamak amacıyla yazılmış sıfır maliyetli bir MVP'dir.
+Upload a photo or PDF of a Turkish receipt or invoice and get the seller, date, total, VAT and expense type as checked, structured data. Built with FastAPI and Google Gemini.
 
-## API Anahtarları ve Kurulum
+![A made-up market receipt next to the values read from it](docs/result.jpg)
 
-MVP'nin çalışması için dış servislere bağlanmamız gerekiyor, ancak hepsi **ücretsiz kotalı** olarak kullanılacaktır. Aşağıdaki servislerden API anahtarı almanız gerekir:
+*The receipt is made up, and the values in the screenshot come from a stand-in for the model.*
 
-1. **Google Gemini (Birincil Model):**
-   - **Nereden alınır:** [Google AI Studio](https://aistudio.google.com/app/apikey)
-   - **Maliyet:** Ücretsiz kota (Dakikada 15 istek). Kredi kartı istemez.
-   - **Görev:** Fişi okuyup JSON şemasını çıkartmak.
+## What happens to an upload
 
-2. **Groq veya OpenRouter (İkincil Model - İsteğe Bağlı/Faz 5'te):**
-   - **Nereden alınır:** [Groq Cloud](https://console.groq.com/keys) veya [OpenRouter](https://openrouter.ai/keys)
-   - **Maliyet:** Ücretsiz modeller mevcut (örn. Llama 3.2 Vision). Kredi kartı istemez.
-   - **Görev:** Çapraz doğrulama için sadece genel tutarları okumak.
+1. **Prepare.** Photos (including HEIC) and the first page of a PDF are turned upright and shrunk.
+2. **Check the picture.** Blurry, dark or overexposed photos get a warning. A photo with several receipts is refused.
+3. **Look for duplicates.** An image fingerprint finds a receipt that was already read, even after resizing. You can choose to read it anyway.
+4. **Read.** Gemini answers in a fixed JSON format, following the rules in [`app/prompt.txt`](app/prompt.txt).
+5. **Validate.** Missing fields and ambiguous numbers such as `1.234,56` are rejected and asked for again, up to three times.
+6. **Mark doubts.** Fields the model is unsure about are shown as "Kontrol edin" (please check).
 
-### Kurulum Adımları
+If reading fails, the receipt is kept and marked for a person to handle.
 
-1. Repoyu klonlayın.
-2. Bağımlılıkları kurun:
-   ```bash
-   pip install fastapi uvicorn pydantic pyyaml python-multipart python-dotenv
-   ```
-3. `.env.example` dosyasını kopyalayarak `.env` dosyası oluşturun ve aldığınız API anahtarlarını içine yapıştırın:
-   ```bash
-   cp .env.example .env
-   ```
-4. Uygulamayı başlatın:
-   ```bash
-   python -m uvicorn app.main:app --reload
-   ```
+## Run it
 
-### Bilgisayarı Kapatıp Açtığınızda (Projeyi Tekrar Başlatma)
+Needs Python 3.11 or newer and a [Gemini API key](https://aistudio.google.com/app/apikey).
 
-Eğer bilgisayarınızı kapatıp açarsanız, projeyi tekrar test etmek için şu 2 adımı uygulamanız yeterlidir:
+```bash
+git clone https://github.com/egemenoguz15/OCRdeneme.git
+cd OCRdeneme
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env             # then add your key to .env
+uvicorn --factory app.main:create_app
+```
 
-1. VSCode'da bu projeyi açın ve üst menüden **Terminal -> New Terminal** diyerek terminali açın (veya komut satırından `cd d:/projects/ocr` dizinine gidin).
-2. Sunucuyu başlatmak için şu komutu çalıştırın:
-   ```bash
-   python -m uvicorn app.main:app --reload
-   ```
-3. Ardından tarayıcınızdan **[http://localhost:8000](http://localhost:8000)** adresine giderek arayüze ulaşabilirsiniz.
+Open http://localhost:8000 and try [`samples/receipt.jpg`](samples/receipt.jpg).
 
-## PRD Bölümleri ve Dosya Eşleşmeleri
-- **Bölüm 4 (Ön İşleme):** `app/preprocess/`
-- **Bölüm 5 (Tetikleyici):** `app/pipeline/trigger.py`
-- **Bölüm 6 (Hakem Motoru):** `app/pipeline/referee.py`
-- **Bölüm 12 (Tolerans):** `config.yaml`
-- **Bölüm 14 (Veri Sözleşmesi):** `app/schema.py`
-- **Bölüm 16 (Prompt):** `prompts/primary_v1.txt`
+**Privacy:** pictures are sent to Google to be read. The prepared picture and the result are also kept in `data/` on your computer. The server has no login, so do not open it to the internet.
 
-## MVP'de Atlanan (Prod'da Yapılacak) Şeyler
-- Prompt caching (Ücretsiz API'de desteklenmiyor).
-- KVKK 5 yıl veri saklama politikaları, RBAC.
-- Çoklu fiş bölme (MVP'de yalnızca tespit + ret).
-- Gerçek Logo ERP entegrasyonu (MVP'de mock).
-- Kuyruk / DLQ (MVP'de SQLite statü kolonu ile yönetiliyor).
+## Settings
+
+Limits, the model name and the duplicate window are in [`config.yaml`](config.yaml). The limits are starting values that have not been tuned on real receipts.
+
+## Known limits
+
+- Reading accuracy has not been measured. Check the values before you use them.
+- Only the first page of a PDF is read.
+- Two different receipts with nearly the same look can be taken for duplicates.
+
+## Tests
+
+The tests use drawn receipts and a stand-in for Gemini, so they need no key.
+
+```bash
+pip install pytest ruff
+pytest
+ruff check .
+```
+
+## Türkçe özet
+
+Türkçe fiş ve faturaların fotoğrafından veya PDF'inden satıcı, tarih, tutar, KDV ve masraf türünü çıkaran bir web uygulaması. Bulanık fotoğrafları, birden fazla fişi ve daha önce yüklenen fişleri fark eder; emin olmadığı alanları kontrol için işaretler. Okuma için Google Gemini kullanır ve ücretsiz alınabilen bir API anahtarı gerektirir.
